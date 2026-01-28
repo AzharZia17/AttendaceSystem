@@ -1,0 +1,9 @@
+{
+    "name": "smart-attendance-root",
+    "version": "1.0.0",
+    "scripts": {
+        "dev": "cd frontend && npm run dev",
+        "backend": "cd backend && venv\\Scripts\\activate && python -m uvicorn main:app --reload",
+        "install:all": "cd frontend && npm install && cd ../backend && python -m pip install -r requirements.txt"
+    }
+}
