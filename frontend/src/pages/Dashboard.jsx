@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, UserCheck, Settings, LogOut, Camera, Sun, Moon, ChevronRight, Bell, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 // Subcomponents
 import LiveAttendance from '../components/LiveAttendance';
@@ -100,11 +101,11 @@ const Dashboard = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [isSidebarOpen, setSidebarOpen] = useState(true);
+    const { logout } = useAuth();
 
     const handleLogout = () => {
-        // Clear any auth tokens if they existed
-        // localStorage.removeItem('token');
-        navigate('/');
+        logout();
+        navigate('/login');
     };
 
     const menuItems = [
