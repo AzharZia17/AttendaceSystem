@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Form
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 from typing import List
 from core.database import get_db
 from models.student import Student
@@ -9,7 +10,7 @@ from schemas.schemas import StudentCreate, Student as StudentSchema, Attendance 
 from services.recognition import recognition_service
 import shutil
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 router = APIRouter()
 
@@ -124,3 +125,41 @@ def mark_attendance(file: UploadFile = File(...), db: Session = Depends(get_db))
 def read_attendance(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     attendance = db.query(Attendance).offset(skip).limit(limit).all()
     return attendance
+
+@router.get("/attendance/weekly-trends")
+def get_weekly_trends(db: Session = Depends(get_db)):
+    # Calculate the date 7 days ago
+    today = datetime.now()
+    seven_days_ago = today - timedelta(days=6)
+    
+    # Query attendance grouped by date
+    results = db.query(
+        Attendance.date, 
+        func.count(Attendance.id).label('count')
+    ).filter(
+        Attendance.date >= seven_days_ago.strftime("%Y-%m-%d")
+    ).group_by(Attendance.date).all()
+    
+    # Convert results to a dictionary for easy lookup
+    counts_by_date = {r[0]: r[1] for r in results}
+    
+    # Prepare the final array ensures we have the last 7 days even if missing
+    trends = []
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    
+    for i in range(7):
+        # Start from 6 days ago up to today
+        current_date = seven_days_ago + timedelta(days=i)
+        date_str = current_date.strftime("%Y-%m-%d")
+        
+        # Determine the weekday index (Monday=0, Sunday=6)
+        day_name = days[current_date.weekday()]
+        
+        count = counts_by_date.get(date_str, 0)
+        
+        trends.append({
+            "day": day_name,
+            "count": count
+        })
+        
+    return trends

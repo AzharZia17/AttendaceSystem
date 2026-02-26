@@ -3,77 +3,112 @@ import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Users, UserCheck, Settings, LogOut, Camera, Sun, Moon, ChevronRight, Bell, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-
+import api from '../services/api';
 // Subcomponents
 import LiveAttendance from '../components/LiveAttendance';
 import StudentList from '../components/StudentList';
 import AttendanceRecords from '../components/AttendanceRecords';
 
-const DashboardStats = () => (
-    <div className="space-y-8">
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6"
-        >
-            <StatCard
-                title="Total Students"
-                value="1,234"
-                trend="+12%"
-                gradient="from-cyan-500 to-blue-500"
-                icon={<Users className="w-8 h-8 text-white" />}
-            />
-            <StatCard
-                title="Present Today"
-                value="856"
-                trend="+5%"
-                gradient="from-violet-500 to-purple-500"
-                icon={<UserCheck className="w-8 h-8 text-white" />}
-            />
-            <StatCard
-                title="System Status"
-                value="Active"
-                trend="99.9% Uptime"
-                gradient="from-emerald-400 to-teal-500"
-                icon={<Camera className="w-8 h-8 text-white" />}
-            />
-        </motion.div>
+const DashboardStats = () => {
+    const [weeklyData, setWeeklyData] = useState([]);
 
-        {/* Chart / Activity Section */}
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="bg-[#0c0c1d] rounded-3xl p-8 shadow-2xl border border-white/5 relative overflow-hidden"
-        >
-            {/* Background Glow */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+    const fetchWeeklyTrends = async () => {
+        try {
+            const response = await api.get('/attendance/weekly-trends');
+            setWeeklyData(response.data);
+        } catch (error) {
+            console.error('Failed to fetch weekly trends:', error);
+        }
+    };
 
-            <h3 className="text-xl font-bold mb-8 text-white flex items-center gap-2">
-                <span className="w-1 h-6 bg-cyan-400 rounded-full"></span>
-                Weekly Traffic
-            </h3>
+    useEffect(() => {
+        fetchWeeklyTrends();
+        // Poll every 10 seconds for real-time updates
+        const intervalId = setInterval(fetchWeeklyTrends, 10000);
+        return () => clearInterval(intervalId);
+    }, []);
 
-            <div className="h-64 flex items-end justify-between gap-4">
-                {[65, 85, 45, 95, 75, 55, 80].map((h, i) => (
-                    <div key={i} className="w-full flex flex-col items-center gap-2 group relative">
-                        <div className="w-full bg-white/5 rounded-t-xl h-full overflow-hidden relative backdrop-blur-sm">
-                            <motion.div
-                                initial={{ height: 0 }}
-                                animate={{ height: `${h}%` }}
-                                transition={{ duration: 1.5, delay: i * 0.1, type: "spring" }}
-                                className="absolute bottom-0 w-full bg-gradient-to-t from-cyan-600/80 to-blue-400/80 group-hover:from-cyan-400 group-hover:to-blue-300 transition-all rounded-t-xl"
-                            >
-                                <div className="absolute top-0 left-0 w-full h-[2px] bg-white/50 shadow-[0_0_10px_white]"></div>
-                            </motion.div>
-                        </div>
-                        <span className="text-xs text-gray-500 font-medium group-hover:text-cyan-400 transition-colors">Mon</span>
-                    </div>
-                ))}
-            </div>
-        </motion.div>
-    </div>
-)
+    // Provide default shape if API request is pending
+    const dataToRender = weeklyData.length > 0 ? weeklyData : [
+        { day: 'Mon', count: 0 }, { day: 'Tue', count: 0 }, { day: 'Wed', count: 0 },
+        { day: 'Thu', count: 0 }, { day: 'Fri', count: 0 }, { day: 'Sat', count: 0 }, { day: 'Sun', count: 0 }
+    ];
+
+    // Find max value to scale heights up to 100% properly (fallback to 10 if all counts are 0 to avoid Infinity/0)
+    const maxCount = Math.max(...dataToRender.map(d => d.count), 10);
+
+    return (
+        <div className="space-y-8">
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="grid grid-cols-1 md:grid-cols-3 gap-6"
+            >
+                <StatCard
+                    title="Total Students"
+                    value="1,234"
+                    trend="+12%"
+                    gradient="from-cyan-500 to-blue-500"
+                    icon={<Users className="w-8 h-8 text-white" />}
+                />
+                <StatCard
+                    title="Present Today"
+                    value="856"
+                    trend="+5%"
+                    gradient="from-violet-500 to-purple-500"
+                    icon={<UserCheck className="w-8 h-8 text-white" />}
+                />
+                <StatCard
+                    title="System Status"
+                    value="Active"
+                    trend="99.9% Uptime"
+                    gradient="from-emerald-400 to-teal-500"
+                    icon={<Camera className="w-8 h-8 text-white" />}
+                />
+            </motion.div>
+
+            {/* Chart / Activity Section */}
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="bg-[#0c0c1d] rounded-3xl p-8 shadow-2xl border border-white/5 relative overflow-hidden"
+            >
+                {/* Background Glow */}
+                <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+
+                <h3 className="text-xl font-bold mb-8 text-white flex items-center gap-2">
+                    <span className="w-1 h-6 bg-cyan-400 rounded-full"></span>
+                    Weekly Traffic
+                </h3>
+
+                <div className="h-64 flex items-end justify-between gap-4">
+                    {dataToRender.map((item, i) => {
+                        const heightPercentage = Math.min(100, Math.max(5, (item.count / maxCount) * 100)); // Minimum 5% height to show the bar
+                        return (
+                            <div key={i} className="w-full flex flex-col items-center gap-2 group relative">
+                                <div className="absolute -top-8 opacity-0 group-hover:opacity-100 transition-opacity bg-white text-black text-xs font-bold py-1 px-2 rounded">
+                                    {item.count}
+                                </div>
+                                <div className="w-full bg-white/5 rounded-t-xl h-full overflow-hidden relative backdrop-blur-sm">
+                                    <motion.div
+                                        initial={{ height: 0 }}
+                                        animate={{ height: `${heightPercentage}%` }}
+                                        transition={{ duration: 1.5, type: "spring", bounce: 0.4 }}
+                                        className="absolute bottom-0 w-full bg-gradient-to-t from-cyan-600/80 to-blue-400/80 group-hover:from-cyan-400 group-hover:to-blue-300 transition-all rounded-t-xl"
+                                    >
+                                        <div className="absolute top-0 left-0 w-full h-[2px] bg-white/50 shadow-[0_0_10px_white]"></div>
+                                    </motion.div>
+                                </div>
+                                <span className="text-xs text-gray-500 font-medium group-hover:text-cyan-400 transition-colors">{item.day}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </motion.div>
+        </div>
+    );
+};
 
 const StatCard = ({ title, value, trend, gradient, icon }) => (
     <motion.div
